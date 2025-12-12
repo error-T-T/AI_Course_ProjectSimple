@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}题目详情 - 数学错题分析系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="/questions">题目列表</a></li>
+<li class="breadcrumb-item active" aria-current="page">题目详情</li>
+{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-question-circle text-primary"></i> 题目详情
+{% endblock %}
+
+{% block page_subtitle %}
+<p class="text-muted">ID: {{ question.question_id }}</p>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- 左侧：题目信息 -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">📝 题目信息</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>题目ID:</strong></div>
+                    <div class="col-md-9">{{ question.question_id }}</div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>科目:</strong></div>
+                    <div class="col-md-9">
+                        <span class="badge bg-primary">{{ question.subject }}</span>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>题目内容:</strong></div>
+                    <div class="col-md-9">
+                        <div class="math-formula">
+                            {{ question.question_text|safe }}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>我的答案:</strong></div>
+                    <div class="col-md-9">
+                        <div class="alert alert-warning">
+                            {{ question.user_answer }}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>正确答案:</strong></div>
+                    <div class="col-md-9">
+                        <div class="alert alert-success">
+                            {{ question.correct_answer }}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>错误类型:</strong></div>
+                    <div class="col-md-9">
+                        <span class="badge bg-danger">{{ question.error_type }}</span>
+                        {% if question.error_subtype %}
+                        <span class="badge bg-warning">{{ question.error_subtype }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                {% if question.error_details %}
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>错误分析:</strong></div>
+                    <div class="col-md-9">
+                        {{ question.error_details }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if question.correction_notes %}
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>订正笔记:</strong></div>
+                    <div class="col-md-9">
+                        <div class="alert alert-info">
+                            {{ question.correction_notes }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧：统计信息 -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">📊 学习统计</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>难度:</strong>
+                    <div class="progress mb-2" style="height: 10px;">
+                        {% set difficulty = question.difficulty_level or 3 %}
+                        <div class="progress-bar 
+                            {% if difficulty >= 4 %}bg-danger
+                            {% elif difficulty >= 3 %}bg-warning
+                            {% else %}bg-info{% endif %}" 
+                            style="width: {{ difficulty * 20 }}%">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>简单</span>
+                        <span>困难</span>
+                    </div>
+                    <div class="text-center">{{ difficulty }}/5</div>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>掌握程度:</strong>
+                    <div class="progress mb-2" style="height: 10px;">
+                        {% set mastery = question.mastery_level or 0 %}
+                        <div class="progress-bar 
+                            {% if mastery >= 7 %}bg-success
+                            {% elif mastery >= 4 %}bg-warning
+                            {% else %}bg-danger{% endif %}" 
+                            style="width: {{ mastery * 10 }}%">
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>未掌握</span>
+                        <span>已掌握</span>
+                    </div>
+                    <div class="text-center">{{ mastery }}/10</div>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>知识点:</strong>
+                    <div class="mt-2">
+                        {% if question.knowledge_tags %}
+                            {% for tag in question.knowledge_tags %}
+                                <span class="badge bg-info me-1 mb-1">{{ tag }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <span class="text-muted">未标记知识点</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <strong>复习次数:</strong> {{ question.review_count or 0 }}
+                </div>
+                
+                {% if question.last_review_date %}
+                <div class="mb-3">
+                    <strong>上次复习:</strong> {{ question.last_review_date }}
+                </div>
+                {% endif %}
+                
+                <div class="mb-3">
+                    <strong>是否理解:</strong>
+                    {% if question.is_understood %}
+                        <span class="badge bg-success">✅ 已理解</span>
+                    {% else %}
+                        <span class="badge bg-danger">❌ 未理解</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI分析 -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">🤖 AI分析</h5>
+            </div>
+            <div class="card-body">
+                <!-- 找到AI分析部分并替换 -->
+                <div id="aiAnalysisContainer">
+                    {% if ai_analysis %}
+                        <div class="ai-analysis-content">
+                            <div class="ai-preview">
+                                {{ ai_analysis|truncate(500) }}
+                                {% if ai_analysis|length > 500 %}
+                                    <div class="mt-2">
+                                        <button class="btn btn-sm btn-outline-info" onclick="toggleFullAnalysis()">
+                                            <i class="fas fa-expand-alt"></i> 展开完整分析
+                                        </button>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="ai-full" style="display: none;">
+                                {{ ai_analysis }}
+                                <div class="mt-2">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="toggleFullAnalysis()">
+                                        <i class="fas fa-compress-alt"></i> 收起
+                                </button>
+                                    <button class="btn btn-sm btn-outline-success" onclick="saveAnalysis()">
+                                        <i class="fas fa-save"></i> 保存分析结果
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <!-- 显示AI分析按钮 -->
+                        <button class="btn btn-primary" onclick="requestAiAnalysis({{ question.question_id }})">
+                            <i class="fas fa-robot"></i> 获取AI分析
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+// 添加在question.html的<script>标签内
+function toggleFullAnalysis() {
+    const preview = document.querySelector('.ai-preview');
+    const full = document.querySelector('.ai-full');
+    
+    if (preview.style.display !== 'none') {
+        preview.style.display = 'none';
+        full.style.display = 'block';
+    } else {
+        preview.style.display = 'block';
+        full.style.display = 'none';
+    }
+}
+
+function requestAiAnalysis(questionId) {
+    AILoader.show('AI正在分析题目...');
+    
+    fetch(`/api/analyze/${questionId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        AILoader.hide();
+        if (data.analysis) {
+            // 更新页面显示
+            document.getElementById('aiAnalysisContainer').innerHTML = `
+                <div class="ai-analysis-content">
+                    <div class="ai-preview">
+                        ${data.analysis.substring(0, 500)}${data.analysis.length > 500 ? '...' : ''}
+                        ${data.analysis.length > 500 ? `
+                            <div class="mt-2">
+                                <button class="btn btn-sm btn-outline-info" onclick="toggleFullAnalysis()">
+                                    <i class="fas fa-expand-alt"></i> 展开完整分析
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="ai-full" style="display: none;">
+                        ${data.analysis}
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-outline-secondary" onclick="toggleFullAnalysis()">
+                                <i class="fas fa-compress-alt"></i> 收起
+                            </button>
+                            <button class="btn btn-sm btn-outline-success" onclick="saveAnalysis('${data.analysis}')">
+                                <i class="fas fa-save"></i> 保存分析结果
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            AILoader.showToast('AI分析完成！', 'success');
+        } else {
+            AILoader.showToast(`分析失败: ${data.error}`, 'danger');
+        }
+    })
+    .catch(error => {
+        AILoader.hide();
+        AILoader.showToast(`请求失败: ${error.message}`, 'danger');
+    });
+}
+
+function saveAnalysis(content) {
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ai-analysis-${new Date().getTime()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    AILoader.showToast('分析结果已保存！', 'success');
+}
+
+<div class="mt-4">
+    <a href="/questions" class="btn btn-outline-primary">
+        <i class="fas fa-arrow-left"></i> 返回列表
+    </a>
+    <button class="btn btn-outline-warning" onclick="window.print()">
+        <i class="fas fa-print"></i> 打印
+    </button>
+</div>
+{% endblock %}

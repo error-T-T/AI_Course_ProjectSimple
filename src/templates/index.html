@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}数学错题分析系统 - 首页{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-home text-primary"></i> 欢迎使用数学错题分析系统
+{% endblock %}
+
+{% block page_subtitle %}
+<p class="text-muted">智能分析错题，提升学习效率</p>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- 统计卡片 -->
+    <div class="col-md-3 mb-4">
+        <div class="card border-primary h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-primary fw-bold">{{ stats.total_count or 0 }}</div>
+                <p class="text-muted">总错题数</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card border-success h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-success fw-bold">{{ "%.1f"|format(stats.avg_mastery or 0) }}</div>
+                <p class="text-muted">平均掌握度</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card border-warning h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-warning fw-bold">{{ "%.1f"|format(stats.avg_difficulty or 0) }}</div>
+                <p class="text-muted">平均难度</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card border-info h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-info fw-bold">{{ stats.total_knowledge_points or 0 }}</div>
+                <p class="text-muted">知识点总数</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 最近题目 -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> 最近错题</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_questions %}
+                    <div class="list-group">
+                        {% for question in recent_questions %}
+                        <a href="/question/{{ question.question_id }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">
+                                    <span class="badge bg-primary me-2">{{ question.subject }}</span>
+                                    {{ question.question_text|truncate(80) }}
+                                </h6>
+                                <small>
+                                    {% set mastery = question.mastery_level or 0 %}
+                                    <span class="badge 
+                                        {% if mastery >= 7 %}bg-success
+                                        {% elif mastery >= 4 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ mastery }}/10
+                                    </span>
+                                </small>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    错误类型: <span class="badge bg-warning">{{ question.error_type }}</span>
+                                    | 难度: 
+                                    <div class="d-inline-block" style="width: 60px;">
+                                        <div class="progress" style="height: 8px;">
+                                            {% set difficulty = question.difficulty_level or 3 %}
+                                            <div class="progress-bar 
+                                                {% if difficulty >= 4 %}bg-danger
+                                                {% elif difficulty >= 3 %}bg-warning
+                                                {% else %}bg-info{% endif %}" 
+                                                style="width: {{ difficulty * 20 }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {{ difficulty }}/5
+                                </small>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-2x text-muted mb-3"></i>
+                        <p class="text-muted">暂无错题记录</p>
+                        <a href="/questions" class="btn btn-primary">查看所有题目</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 快捷操作 -->
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/questions" class="btn btn-outline-primary">
+                        <i class="fas fa-list-alt"></i> 查看所有题目
+                    </a>
+                    <a href="/analysis" class="btn btn-outline-success">
+                        <i class="fas fa-chart-line"></i> 数据分析面板
+                    </a>
+                    <button class="btn btn-outline-info" onclick="generateReport()">
+                        <i class="fas fa-file-export"></i> 生成学习报告
+                    </button>
+                </div>
+                
+                <div class="mt-4">
+                    <h6><i class="fas fa-lightbulb"></i> 学习建议</h6>
+                    <div class="alert alert-info mt-2">
+                        <small>
+                            根据您的学习数据，建议：
+                            <ul class="mb-0 mt-2">
+                                <li>重点复习薄弱知识点</li>
+                                <li>定期回顾已掌握的题目</li>
+                                <li>合理分配学习时间</li>
+                            </ul>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function generateReport() {
+    alert('学习报告功能正在开发中...');
+    // 这里可以添加生成报告的逻辑
+    // window.location.href = '/api/export?format=pdf';
+}
+</script>
+{% endblock %}

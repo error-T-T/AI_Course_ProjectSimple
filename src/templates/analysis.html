@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+
+{% block title %}数据分析 - 数学错题分析系统{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">数据分析</li>
+{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-chart-line text-primary"></i> 数据分析面板
+{% endblock %}
+
+{% block page_subtitle %}
+<p class="text-muted">查看学习统计和薄弱点分析</p>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- 顶部统计卡片 -->
+    <div class="col-md-3 mb-4">
+        <div class="card border-primary h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-primary fw-bold">{{ stats.total_count or 0 }}</div>
+                <p class="text-muted">总错题数</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card border-success h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-success fw-bold">{{ "%.1f"|format(stats.avg_mastery or 0) }}</div>
+                <p class="text-muted">平均掌握度</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card border-warning h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-warning fw-bold">{{ "%.1f"|format(stats.avg_difficulty or 0) }}</div>
+                <p class="text-muted">平均难度</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-4">
+        <div class="card border-info h-100">
+            <div class="card-body text-center">
+                <div class="display-6 text-info fw-bold">{{ stats.total_knowledge_points or 0 }}</div>
+                <p class="text-muted">知识点总数</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 左侧：图表 -->
+    <div class="col-lg-8">
+        <!-- 科目分布 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">📚 科目分布</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="subjectChart" height="200"></canvas>
+            </div>
+        </div>
+        
+        <!-- 错误类型分布 -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">🔍 错误类型分布</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="errorTypeChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧：薄弱点分析 -->
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0">⚠️ 薄弱知识点</h5>
+            </div>
+            <div class="card-body">
+                <div id="weakPointsList">
+                    {% if weak_points and weak_points.weak_knowledge_points %}
+                        {% for point in weak_points.weak_knowledge_points %}
+                            <div class="mb-3 pb-3 border-bottom">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">{{ point[0] }}</h6>
+                                    <span class="badge 
+                                        {% if point[1].avg_mastery >= 7 %}bg-success
+                                        {% elif point[1].avg_mastery >= 5 %}bg-warning
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ "%.1f"|format(point[1].avg_mastery) }}/10
+                                    </span>
+                                </div>
+                                <div class="progress mb-2" style="height: 8px;">
+                                    <div class="progress-bar 
+                                        {% if point[1].avg_mastery >= 7 %}bg-success
+                                        {% elif point[1].avg_mastery >= 5 %}bg-warning
+                                        {% else %}bg-danger{% endif %}" 
+                                        style="width: {{ point[1].avg_mastery * 10 }}%">
+                                    </div>
+                                </div>
+                                <div class="row small text-muted">
+                                    <div class="col-6">
+                                        <i class="fas fa-question-circle"></i> {{ point[1].count }} 题
+                                    </div>
+                                    <div class="col-6 text-end">
+                                        <i class="fas fa-chart-bar"></i> 
+                                        难度 {{ "%.1f"|format(point[1].avg_difficulty or 0) }}/5
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-check-circle fa-2x text-success mb-3"></i>
+                            <p class="text-muted">恭喜！没有发现薄弱知识点</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI分析建议 -->
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">🤖 AI学习建议</h5>
+            </div>
+            <div class="card-body">
+                <div id="aiAdvice">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                        <p class="mt-2 text-muted">正在生成AI建议...</p>
+                    </div>
+                </div>
+                <div class="text-center mt-3">
+                    <button class="btn btn-sm btn-outline-info" onclick="generateAiAdvice()">
+                        <i class="fas fa-sync-alt"></i> 重新生成建议
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 详细统计 -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📊 详细统计</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>科目详情:</h6>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>科目</th>
+                                    <th>题数</th>
+                                    <th>占比</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for subject, count in (stats.subject_distribution or {}).items() %}
+                                <tr>
+                                    <td>{{ subject }}</td>
+                                    <td>{{ count }}</td>
+                                    <td>
+                                        {% set percentage = (count / stats.total_count * 100) if stats.total_count > 0 else 0 %}
+                                        <div class="progress" style="height: 6px;">
+                                            <div class="progress-bar bg-primary" style="width: {{ percentage }}%"></div>
+                                        </div>
+                                        <small>{{ "%.1f"|format(percentage) }}%</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6>错误类型详情:</h6>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>错误类型</th>
+                                    <th>次数</th>
+                                    <th>占比</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for error_type, count in (stats.error_type_distribution or {}).items() %}
+                                <tr>
+                                    <td>{{ error_type }}</td>
+                                    <td>{{ count }}</td>
+                                    <td>
+                                        {% set percentage = (count / stats.total_count * 100) if stats.total_count > 0 else 0 %}
+                                        <div class="progress" style="height: 6px;">
+                                            <div class="progress-bar bg-danger" style="width: {{ percentage }}%"></div>
+                                        </div>
+                                        <small>{{ "%.1f"|format(percentage) }}%</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表库 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 在analysis.html的script部分添加
+    async function generateAiAdvice() {
+        const aiAdviceDiv = document.getElementById('aiAdvice');
+    
+        // 显示加载动画
+        aiAdviceDiv.innerHTML = `
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                </div>
+                <p class="mt-2 text-muted">AI正在生成个性化学习建议...</p>
+            </div>
+        `;
+    
+        try {
+            // 获取统计数据
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+        
+            // 调用AI建议API
+            const aiResponse = await fetch('/api/ai-advice', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    stats: data,
+                    timestamp: new Date().toISOString()
+                })
+            });
+        
+            if (!aiResponse.ok) {
+                throw new Error(`HTTP错误 ${aiResponse.status}`);
+            }
+        
+            const adviceData = await aiResponse.json();
+        
+        // 显示AI建议
+        aiAdviceDiv.innerHTML = `
+            <div class="alert alert-info">
+                <h6><i class="fas fa-lightbulb"></i> AI学习建议</h6>
+                ${adviceData.advice}
+                <div class="mt-3 text-muted small">
+                    <i class="fas fa-clock"></i> 生成时间: ${adviceData.generated_at}
+                </div>
+            </div>
+        `;
+        
+    } catch (error) {
+        aiAdviceDiv.innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle"></i> AI建议生成失败: ${error.message}
+            </div>
+        `;
+    }
+}
+            
+            // 请求AI建议（这里简化，直接显示统计信息）
+            // 在实际应用中，应该调用AI API
+            const advice = `
+                <!-- 修改analysis.html中的AI分析建议部分 -->
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">🤖 AI学习建议</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="aiAdvice">
+                            <div class="text-center">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">加载中...</span>
+                                </div>
+                                <p class="mt-2 text-muted">正在生成AI建议...</p>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <button class="btn btn-sm btn-outline-info" onclick="generateAiAdvice()">
+                                <i class="fas fa-sync-alt"></i> 重新生成建议
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            aiAdviceDiv.innerHTML = advice;
+        } catch (error) {
+            aiAdviceDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i> AI建议生成失败: ${error.message}
+                </div>
+            `;
+        }
+    }
+    
+    // 初始化图表
+    function initCharts() {
+        // 科目分布图表
+        const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+        const subjectChart = new Chart(subjectCtx, {
+            type: 'bar',
+            data: {
+                labels: {{ chart_data.subjects|tojson }},
+                datasets: [{
+                    label: '题目数量',
+                    data: {{ chart_data.subject_counts|tojson }},
+                    backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: '题目数量'
+                        }
+                    }
+                }
+            }
+        });
+        
+        // 错误类型分布图表
+        const errorCtx = document.getElementById('errorTypeChart').getContext('2d');
+        const errorChart = new Chart(errorCtx, {
+            type: 'pie',
+            data: {
+                labels: {{ chart_data.error_types|tojson }},
+                datasets: [{
+                    data: {{ chart_data.error_counts|tojson }},
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(255, 159, 64, 0.7)',
+                        'rgba(255, 205, 86, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(153, 102, 255, 0.7)',
+                        'rgba(201, 203, 207, 0.7)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                    },
+                    title: {
+                        display: true,
+                        text: '错误类型分布'
+                    }
+                }
+            }
+        });
+    }
+    
+    // 页面加载完成后
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初始化图表
+        if (typeof Chart !== 'undefined') {
+            initCharts();
+        } else {
+            console.warn('Chart.js未加载，图表无法显示');
+        }
+        
+        // 生成AI建议
+        generateAiAdvice();
+    });
+</script>
+{% endblock %}

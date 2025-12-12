@@ -1,0 +1,46 @@
+{
+  "api_keys": {
+    "zhipuai": "",
+    "deepseek": "sk-6723d976df744c76b9540dd62cd12dc9",
+    "openai": ""
+  },
+  "ollama_settings": {
+    "base_url": "http://localhost:11434",
+    "default_model": "qwen2.5:7b",
+    "timeout": 60
+  },
+  "baidu_ocr": {
+    "api_key": "",
+    "secret_key": ""
+  },
+  "paths": {
+    "data_dir": "C:\\Users\\Administrator\\Desktop\\AI_Course_ProjectSimple_Ver1.1\\data",
+    "processed_images": "processed_images",
+    "reports": "reports",
+    "visualizations": "visualizations",
+    "exports": "exports"
+  },
+  "ocr_settings": {
+    "language": "chi_sim+eng",
+    "preprocess": true,
+    "confidence_threshold": 0.6,
+    "save_processed_images": true
+  },
+  "llm_settings": {
+    "default_service": "auto",
+    "temperature": 0.3,
+    "max_tokens": 1000,
+    "timeout": 30
+  },
+  "system": {
+    "debug_mode": false,
+    "auto_backup": true,
+    "backup_interval_days": 7,
+    "max_log_files": 10
+  },
+  "analysis": {
+    "weak_point_threshold": 5,
+    "review_reminder_days": 3,
+    "auto_generate_report": true
+  }
+}
